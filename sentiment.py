@@ -7,6 +7,7 @@ from wordcloud import WordCloud
 import matplotlib.pyplot as plt
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
+import nltk 
 
 def get_simulated_sentiment(df):
     """
@@ -25,6 +26,13 @@ def show_sentiment_demo():
     st.subheader("Sentiment Analysis (NLP) Demo")
     st.write(
         "This project integrates NLP to gauge market sentiment. Here is a live demo using VADER, a sentiment analysis tool.")
+
+    try:
+        nltk.data.find("sentiment/vader_lexicon.zip")
+    except LookupError:
+        if not nltk.download("vader_lexicon", quiet=True):
+            st.error("Could not download the VADER lexicon.")
+            return
 
     sid = SentimentIntensityAnalyzer()
 
