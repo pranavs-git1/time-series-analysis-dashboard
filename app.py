@@ -2,7 +2,7 @@ import streamlit as st
 import pandas as pd
 from data_loader import load_data
 from eda import show_eda_page
-from modeling import show_modeling_page
+from modelling import show_modeling_page
 from sentiment import show_sentiment_page, get_simulated_sentiment
 
 st.set_page_config(
