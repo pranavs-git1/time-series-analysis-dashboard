@@ -1,7 +1,8 @@
 import streamlit as st
 import pandas as pd
 from prophet import Prophet
-from prophet.plot import plot_plotly, plot_components_plotly
+import plotly.graph_objects as go
+from prophet.plot import plot_components_plotly
 # from pmdarima import auto_arima
 from statsmodels.tsa.arima.model import ARIMA
 from statsmodels.graphics.tsaplots import plot_acf, plot_pacf
@@ -78,8 +79,25 @@ def show_modeling_page(df):
 
         # --- Visualization 8: Prophet Forecast Plot ---
         st.write("### Forecast Plot (1 Year into the Future)")
-        fig1 = plot_plotly(model, forecast)
-        fig1.update_layout(yaxis_title='Price (USD)')
+        fig1 = go.Figure()
+        fig1.add_trace(go.Scatter(
+            x=forecast['ds'], y=forecast['yhat_lower'], mode='lines',
+            line=dict(width=0), showlegend=False, hoverinfo='skip',
+        ))
+        fig1.add_trace(go.Scatter(
+            x=forecast['ds'], y=forecast['yhat_upper'], mode='lines',
+            line=dict(width=0), fill='tonexty',
+            fillcolor='rgba(31, 119, 180, 0.2)',
+            name='Uncertainty interval', hoverinfo='skip',
+        ))
+        fig1.add_trace(go.Scatter(
+            x=forecast['ds'], y=forecast['yhat'], mode='lines', name='Forecast',
+        ))
+        fig1.add_trace(go.Scatter(
+            x=model.history['ds'], y=model.history['y'],
+            mode='lines', name='Historical data',
+        ))
+        fig1.update_layout(xaxis_title='Date', yaxis_title='Price (USD)')
         st.plotly_chart(fig1, use_container_width=True)
 
         # --- Visualization 9: Prophet Components Plot ---
