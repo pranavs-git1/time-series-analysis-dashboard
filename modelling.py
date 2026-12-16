@@ -1,14 +1,11 @@
 import streamlit as st
 import pandas as pd
-from prophet import Prophet
 import plotly.graph_objects as go
+from prophet import Prophet
 from prophet.plot import plot_components_plotly
-# from pmdarima import auto_arima
-from statsmodels.tsa.arima.model import ARIMA
-from statsmodels.graphics.tsaplots import plot_acf, plot_pacf
 from sklearn.metrics import mean_squared_error
+from statsmodels.tsa.arima.model import ARIMA
 import numpy as np
-import matplotlib.pyplot as plt
 
 
 def train_prophet(df):
