@@ -34,7 +34,7 @@ It leverages real-time data from Yahoo Finance to perform **Exploratory Data Ana
 * **Data Visualization:** Plotly Express, Plotly Graph Objects, Matplotlib, Seaborn
 * **Machine Learning:** Facebook Prophet
 * **NLP:** NLTK (Natural Language Toolkit)
-* **Data Source:** yfinance
+* **Data Source:** yahoofinance!
 
 ##  Project Structure
 
