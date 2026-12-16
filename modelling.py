@@ -15,8 +15,6 @@ def train_prophet(df):
     prophet_df = df.reset_index()[['Date', 'Close']].rename(columns={'Date': 'ds', 'Close': 'y'})
 
     prophet_df = prophet_df.dropna()
-
-    # Create and fit the model
     model = Prophet(daily_seasonality=True)
     model.fit(prophet_df)
 
