@@ -23,3 +23,44 @@ def train_prophet(df):
 
     return model, forecast
 
+@st.cache_data(show_spinner=False)
+def train_arima(df, order, forecast_days=365):
+    """Fit ARIMA, evaluate on a chronological holdout, and forecast future prices."""
+    data = df[['Close']].copy()
+    data['Close'] = pd.to_numeric(data['Close'], errors='coerce')
+    data = data['Close'].dropna().sort_index()
+    data = data[~data.index.duplicated(keep='last')]
+
+    if len(data) < 30:
+        raise ValueError("ARIMA requires at least 30 valid closing prices.")
+
+    split_index = int(len(data) * 0.9)
+    train_data = data.iloc[:split_index]
+    test_data = data.iloc[split_index:]
+
+    evaluation_model = ARIMA(
+        train_data,
+        order=order,
+        enforce_stationarity=False,
+        enforce_invertibility=False,
+    ).fit()
+    test_predictions = evaluation_model.forecast(steps=len(test_data))
+    test_predictions.index = test_data.index
+    rmse = np.sqrt(mean_squared_error(test_data, test_predictions))
+
+    final_model = ARIMA(
+        data,
+        order=order,
+        enforce_stationarity=False,
+        enforce_invertibility=False,
+    ).fit()
+    future_values = final_model.forecast(steps=forecast_days)
+    future_dates = pd.date_range(
+        start=data.index[-1] + pd.Timedelta(days=1),
+        periods=forecast_days,
+        freq='D',
+    )
+    future_forecast = pd.Series(future_values.to_numpy(), index=future_dates)
+
+    return data, test_data, test_predictions, rmse, future_forecast
+
