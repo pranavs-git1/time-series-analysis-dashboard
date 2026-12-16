@@ -9,7 +9,7 @@ from sentiment import get_simulated_sentiment, show_sentiment_page
 
 
 st.set_page_config(
-    page_title="AurumPulse | Crypto Market Dashboard",
+    page_title="AurumPulse | Time Series Crypto Market Analysis Dashboard",
     page_icon="₿",
     layout="wide",
 )
@@ -69,7 +69,7 @@ st.sidebar.caption("Prices converted from USD to INR using historical USD/INR ra
 
 pages = [
     "Market Overview",
-    "Exploratory Analysis",
+    "Exploratory Analysis (EDA)",
     "Volatility & Sentiment",
     "Forecast Lab",
 ]
