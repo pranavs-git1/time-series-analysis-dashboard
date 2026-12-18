@@ -5,6 +5,7 @@ from plotly.subplots import make_subplots
 import matplotlib.pyplot as plt
 import seaborn as sns
 
+
 def show_eda_page(df):
     """
     Main function to display the EDA page content.
