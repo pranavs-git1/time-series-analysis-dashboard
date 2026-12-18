@@ -9,4 +9,3 @@ prophet
 #pmdarima
 nltk
 wordcloud
-scikit-learn
