@@ -17,6 +17,7 @@ def train_prophet(df):
 
     prophet_df = prophet_df.dropna()
 
+    # create the prophet model with daily seasonality and fit it to the training data.
     model = Prophet(daily_seasonality=True)
     model.fit(prophet_df)
 
@@ -24,6 +25,7 @@ def train_prophet(df):
     forecast = model.predict(future)
 
     return model, forecast
+
 
 @st.cache_data(show_spinner=False)
 def train_arima(df, order, forecast_days=365):
