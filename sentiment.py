@@ -44,7 +44,7 @@ def show_sentiment_page(df):
     st.markdown("This section analyzes price fluctuations (volatility) and integrates NLP-based sentiment analysis.")
     #viz 1
     st.subheader("Rolling 30-Day Volatility")
-    st.line_chart(df['Volatility'], use_container_width=True)
+    st.line_chart(df['Volatility'], width="stretch")
     st.write(
         "Volatility measures the standard deviation of daily returns, indicating price stability. Higher values mean more risk and price fluctuation.")
     #viz 2
@@ -55,7 +55,7 @@ def show_sentiment_page(df):
     fig = make_subplots(specs=[[{"secondary_y": True}]])
 
     fig.add_trace(
-        go.Scatter(x=df.index, y=df['Close'], name="Close Price (USD)"),
+        go.Scatter(x=df.index, y=df['Close'], name="Close Price (INR)"),
         secondary_y=False,
     )
 
@@ -70,10 +70,15 @@ def show_sentiment_page(df):
 
     fig.update_xaxes(title_text="Date")
 
-    fig.update_yaxes(title_text="<b>Close Price (USD)</b>", secondary_y=False)
+    fig.update_yaxes(
+        title_text="<b>Close Price (INR)</b>",
+        tickprefix="₹",
+        tickformat=",.0f",
+        secondary_y=False,
+    )
     fig.update_yaxes(title_text="<b>Sentiment Score</b>", secondary_y=True)
 
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
     show_sentiment_demo()
 
@@ -88,6 +93,11 @@ def show_sentiment_page(df):
         wordcloud = WordCloud(width=800, height=400, background_color='black').generate(example_text)
         fig, ax = plt.subplots()
         ax.imshow(wordcloud, interpolation='bilinear')
+        ax.axis('off')
+        st.pyplot(fig)
+    except Exception as e:
+        st.error(f"Error generating word cloud: {e}")
+
         ax.axis('off')
         st.pyplot(fig)
     except Exception as e:
