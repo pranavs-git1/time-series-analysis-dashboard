@@ -97,8 +97,3 @@ def show_sentiment_page(df):
         st.pyplot(fig)
     except Exception as e:
         st.error(f"Error generating word cloud: {e}")
-
-        ax.axis('off')
-        st.pyplot(fig)
-    except Exception as e:
-        st.error(f"Error generating word cloud: {e}")
