@@ -1,13 +1,10 @@
 import streamlit as st
-import pandas as pd
 import numpy as np
-import plotly.express as px
 from nltk.sentiment.vader import SentimentIntensityAnalyzer
 from wordcloud import WordCloud
 import matplotlib.pyplot as plt
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
-import nltk 
 
 def get_simulated_sentiment(df):
     """
