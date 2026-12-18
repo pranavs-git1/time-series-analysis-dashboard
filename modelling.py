@@ -17,7 +17,6 @@ def train_prophet(df):
 
     prophet_df = prophet_df.dropna()
 
-    # create the prophet model with daily seasonality and fit it to the training data.
     model = Prophet(daily_seasonality=True)
     model.fit(prophet_df)
 
@@ -28,11 +27,12 @@ def train_prophet(df):
 
 @st.cache_data(show_spinner=False)
 def train_arima(df, order, forecast_days=365):
-    """Fit ARIMA, evaluate on a chronological holdout, and forecast future prices."""
+    """Fit ARIMA to log prices and evaluate using one-step-ahead predictions."""
     data = df[['Close']].copy()
     data['Close'] = pd.to_numeric(data['Close'], errors='coerce')
     data = data['Close'].dropna().sort_index()
     data = data[~data.index.duplicated(keep='last')]
+    data = data[data > 0]
 
     if len(data) < 30:
         raise ValueError("ARIMA requires at least 30 valid closing prices.")
@@ -40,32 +40,60 @@ def train_arima(df, order, forecast_days=365):
     split_index = int(len(data) * 0.9)
     train_data = data.iloc[:split_index]
     test_data = data.iloc[split_index:]
+    log_data = np.log(data)
 
     evaluation_model = ARIMA(
-        train_data,
+        log_data.iloc[:split_index],
         order=order,
         enforce_stationarity=False,
         enforce_invertibility=False,
     ).fit()
-    test_predictions = evaluation_model.forecast(steps=len(test_data))
-    test_predictions.index = test_data.index
+    evaluation_model = evaluation_model.append(
+        log_data.iloc[split_index:],
+        refit=False,
+    )
+    log_predictions = evaluation_model.get_prediction(
+        start=split_index,
+        end=len(data) - 1,
+        dynamic=False,
+    ).predicted_mean
+    test_predictions = pd.Series(
+        np.exp(log_predictions.to_numpy()),
+        index=test_data.index,
+        name="ARIMA prediction",
+    )
     rmse = np.sqrt(mean_squared_error(test_data, test_predictions))
 
     final_model = ARIMA(
-        data,
+        log_data,
         order=order,
         enforce_stationarity=False,
         enforce_invertibility=False,
     ).fit()
-    future_values = final_model.forecast(steps=forecast_days)
+    forecast_result = final_model.get_forecast(steps=forecast_days)
     future_dates = pd.date_range(
         start=data.index[-1] + pd.Timedelta(days=1),
         periods=forecast_days,
         freq='D',
     )
-    future_forecast = pd.Series(future_values.to_numpy(), index=future_dates)
+    future_forecast = pd.Series(
+        np.exp(forecast_result.predicted_mean.to_numpy()),
+        index=future_dates,
+        name="ARIMA forecast",
+    )
+    forecast_interval = forecast_result.conf_int()
+    lower_bound = pd.Series(
+        np.exp(forecast_interval.iloc[:, 0].to_numpy()),
+        index=future_dates,
+        name="Lower bound",
+    )
+    upper_bound = pd.Series(
+        np.exp(forecast_interval.iloc[:, 1].to_numpy()),
+        index=future_dates,
+        name="Upper bound",
+    )
 
-    return data, test_data, test_predictions, rmse, future_forecast
+    return data, test_data, test_predictions, rmse, future_forecast, lower_bound, upper_bound
 
 def show_modeling_page(df):
     """
@@ -75,13 +103,25 @@ def show_modeling_page(df):
 
     model_choice = st.selectbox(
         "Select Forecasting Model",
-        ["Prophet (Facebook)", "ARIMA"],
+        ["ARIMA", "Prophet (Facebook)"],
     )
 
     if model_choice == "Prophet (Facebook)":
         st.subheader("Prophet Forecast")
 
-        model, forecast = train_prophet(df)
+        try:
+            model, forecast = train_prophet(df)
+        except RuntimeError as error:
+            st.error("Prophet's CmdStan optimizer could not start successfully.")
+            if os.name == "nt":
+                st.info(
+                    "Windows Code Integrity logs for this failure show Smart App Control "
+                    "blocking Prophet's bundled tbb.dll. Review Windows Security > "
+                    "App & browser control; alternatively, run this model in Streamlit Cloud."
+                )
+            with st.expander("Technical details"):
+                st.code(str(error))
+            return
 
         st.write("### Forecast Plot (1 Year into the Future)")
         fig1 = go.Figure()
@@ -117,34 +157,55 @@ def show_modeling_page(df):
         ))
         fig1.update_layout(
             xaxis_title='Date',
-            yaxis_title='Price (USD)',
+            yaxis_title='Price (INR)',
+            yaxis_tickprefix='₹',
+            yaxis_tickformat=',.0f',
         )
-        st.plotly_chart(fig1, use_container_width=True)
+        st.plotly_chart(fig1, width="stretch")
 
         st.write("### Forecast Components")
         st.write(
             "This shows the individual components of the forecast: the overall trend, weekly seasonality, and yearly seasonality.")
         fig2 = plot_components_plotly(model, forecast)
-        st.plotly_chart(fig2, use_container_width=True)
+        st.plotly_chart(fig2, width="stretch")
 
     elif model_choice == "ARIMA":
         st.subheader("ARIMA Forecast")
         st.write(
-            "ARIMA fits historical closing prices, evaluates predictions on the "
-            "last 10% of the selected date range, and forecasts one year ahead."
+            "The holdout chart uses one-step-ahead predictions: each new observed "
+            "price is included before predicting the next day. Prices and errors are in INR."
         )
         order_columns = st.columns(3)
-        p = order_columns[0].number_input("AR order (p)", min_value=0, max_value=10, value=5)
+        p = order_columns[0].number_input("AR order (p)", min_value=0, max_value=10, value=1)
         d = order_columns[1].number_input("Differencing (d)", min_value=0, max_value=2, value=1)
-        q = order_columns[2].number_input("MA order (q)", min_value=0, max_value=10, value=0)
+        q = order_columns[2].number_input("MA order (q)", min_value=0, max_value=10, value=1)
+        forecast_days = st.select_slider(
+            "Forecast horizon",
+            options=[7, 14, 30, 60, 90, 180, 365],
+            value=30,
+            format_func=lambda days: f"{days} days",
+        )
 
-        with st.spinner("Fitting ARIMA and evaluating the forecast..."):
-            history, test_data, test_predictions, rmse, future_forecast = train_arima(
-                df,
-                (int(p), int(d), int(q)),
-            )
+        try:
+            with st.spinner("Fitting ARIMA and evaluating the forecast..."):
+                (
+                    history,
+                    test_data,
+                    test_predictions,
+                    rmse,
+                    future_forecast,
+                    lower_bound,
+                    upper_bound,
+                ) = train_arima(
+                    df,
+                    (int(p), int(d), int(q)),
+                    int(forecast_days),
+                )
+        except (ValueError, np.linalg.LinAlgError) as error:
+            st.error(f"ARIMA could not fit this data with the selected settings: {error}")
+            return
 
-        st.metric(label="Test Set Root Mean Squared Error (RMSE)", value=f"${rmse:,.2f}")
+        st.metric(label="Walk-forward test RMSE", value=f"₹{rmse:,.2f}")
         st.write("### Test Set: Predicted vs. Actual Prices")
         evaluation_fig = go.Figure()
         evaluation_fig.add_trace(go.Scatter(
@@ -159,23 +220,56 @@ def show_modeling_page(df):
             mode='lines',
             name='ARIMA prediction',
         ))
-        evaluation_fig.update_layout(xaxis_title='Date', yaxis_title='Price (USD)')
-        st.plotly_chart(evaluation_fig, use_container_width=True)
+        evaluation_fig.update_layout(
+            xaxis_title='Date',
+            yaxis_title='Price (INR)',
+            yaxis_tickprefix='₹',
+            yaxis_tickformat=',.0f',
+        )
+        st.plotly_chart(evaluation_fig, width="stretch")
 
-        st.write("### Forecast Plot (1 Year into the Future)")
+        st.write(f"### ARIMA forecast · next {forecast_days} days")
+        st.caption(
+            "ARIMA forecasts the expected path, not future market swings. Longer "
+            "horizons naturally look smoother; the shaded interval shows uncertainty."
+        )
         forecast_fig = go.Figure()
         forecast_fig.add_trace(go.Scatter(
-            x=history.index,
-            y=history,
+            x=history.index[-180:],
+            y=history.iloc[-180:],
             mode='lines',
             name='Historical data',
+            line=dict(color='#4184c5', width=2),
+        ))
+        forecast_fig.add_trace(go.Scatter(
+            x=upper_bound.index,
+            y=upper_bound,
+            mode='lines',
+            line=dict(width=0),
+            showlegend=False,
+            hoverinfo='skip',
+        ))
+        forecast_fig.add_trace(go.Scatter(
+            x=lower_bound.index,
+            y=lower_bound,
+            mode='lines',
+            line=dict(width=0),
+            fill='tonexty',
+            fillcolor='rgba(239, 107, 91, .18)',
+            name='95% prediction interval',
+            hoverinfo='skip',
         ))
         forecast_fig.add_trace(go.Scatter(
             x=future_forecast.index,
             y=future_forecast,
             mode='lines',
             name='ARIMA forecast',
+            line=dict(color='#ef6b5b', width=2.5),
         ))
-        forecast_fig.update_layout(xaxis_title='Date', yaxis_title='Price (USD)')
-        st.plotly_chart(forecast_fig, use_container_width=True)
-    
+        forecast_fig.update_layout(
+            xaxis_title='Date',
+            yaxis_title='Price (INR)',
+            yaxis_tickprefix='₹',
+            yaxis_tickformat=',.0f',
+        )
+        st.plotly_chart(forecast_fig, width="stretch")
