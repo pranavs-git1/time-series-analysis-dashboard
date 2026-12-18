@@ -6,14 +6,6 @@ import matplotlib.pyplot as plt
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
-def get_simulated_sentiment(df):
-    """
-    Simulates sentiment data. In a real project, you would replace this
-    with an NLP model analyzing real-time news/social media.
-    """
-    sentiment = df['Daily Return'].apply(lambda x: np.clip(x * 10 + np.random.normal(0, 0.1), -1, 1))
-    df['Sentiment Score'] = sentiment.rolling(window=7).mean().fillna(0)  
-    return df
 
 
 def show_sentiment_demo():
