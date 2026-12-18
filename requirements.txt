@@ -5,6 +5,7 @@ plotly
 matplotlib
 seaborn
 statsmodels
+scikit-learn
 prophet
 #pmdarima
 nltk
