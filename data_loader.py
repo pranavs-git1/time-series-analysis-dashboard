@@ -1,7 +1,6 @@
 import streamlit as st
 import yfinance as yf
 import pandas as pd
-import traceback  
 
 @st.cache_data(ttl=3600)  
 def load_data(ticker, start_date, end_date):
