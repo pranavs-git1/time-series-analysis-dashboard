@@ -61,7 +61,7 @@ def show_sentiment_demo():
     except RuntimeError as error:
         st.error(f"VADER sentiment analysis is unavailable: {error}")
         return
-        
+
     pos_headline = "Bitcoin hits new all-time high, huge gains for investors!"
     neg_headline = "Crypto market crashes, regulators investigating Binance."
 
