@@ -1,5 +1,6 @@
 import streamlit as st
 import numpy as np
+import nltk
 from nltk.sentiment.vader import SentimentIntensityAnalyzer
 from wordcloud import WordCloud
 import matplotlib.pyplot as plt
@@ -14,6 +15,27 @@ from chart_theme import (
     VIOLET,
     style_plotly_figure,
 )
+
+
+def _create_sentiment_analyzer():
+    try:
+        return SentimentIntensityAnalyzer()
+    except LookupError:
+        if not nltk.download("vader_lexicon", quiet=True):
+            raise RuntimeError(
+                "The VADER lexicon is missing and could not be downloaded."
+            )
+        try:
+            return SentimentIntensityAnalyzer()
+        except LookupError as error:
+            raise RuntimeError(
+                "The VADER lexicon download completed, but NLTK still cannot find it."
+            ) from error
+
+
+@st.cache_resource(show_spinner="Preparing the VADER sentiment analyzer...")
+def _get_sentiment_analyzer():
+    return _create_sentiment_analyzer()
 
 
 def get_simulated_sentiment(df):
@@ -34,8 +56,12 @@ def show_sentiment_demo():
     st.write(
         "This project integrates NLP to gauge market sentiment. Here is a live demo using VADER, a sentiment analysis tool.")
 
-    sid = SentimentIntensityAnalyzer()
-
+    try:
+        sid = _get_sentiment_analyzer()
+    except RuntimeError as error:
+        st.error(f"VADER sentiment analysis is unavailable: {error}")
+        return
+        
     pos_headline = "Bitcoin hits new all-time high, huge gains for investors!"
     neg_headline = "Crypto market crashes, regulators investigating Binance."
 
