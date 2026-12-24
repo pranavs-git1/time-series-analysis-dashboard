@@ -9,13 +9,14 @@ from plotly.subplots import make_subplots
 
 from chart_theme import (
     AMBER,
+    BLUE,
+    CORAL,
     PLOT_BACKGROUND,
     TEAL,
     TEXT,
     VIOLET,
     style_plotly_figure,
 )
-
 
 def _create_sentiment_analyzer():
     try:
