@@ -28,7 +28,7 @@ It leverages historical data from Yahoo Finance to perform **Exploratory Data An
     * Visualizes trend components (weekly/yearly seasonality).
 * **Volatility & Sentiment Analysis:**
     * Analyzes rolling volatility risk.
-    * Includes a demo of **VADER Sentiment Analysis** on text data.
+    * Visualizes VADER negative, neutral, and positive score components alongside compound scores for example headlines.
     * Downloads the VADER lexicon on first use if it is missing, and reports a clear error if it cannot be loaded.
     * Simulates sentiment scores to visualize correlation with price action.
 * **Robust Error Handling:** Handles missing data, delisted tickers, and API connection issues gracefully.
